@@ -1,0 +1,53 @@
+You are an expert in Dart, FFI (Foreign Function Interface), and the low-level C API of llama.cpp. A user wants to build a multi-client chatbot server in Dart using the llama_cpp_dart library. They have already performed extensive performance tuning using the llama.cpp command-line tools and have arrived at a specific, high-performance "Champion Configuration" for their unique heterogeneous multi-GPU setup.
+
+Your task is to provide a detailed, step-by-step implementation plan that shows the user how to replicate their exact "Champion Configuration" within a Dart application. You must explain why the library's high-level API is insufficient and guide them through using the low-level FFI bindings to achieve the necessary granular control.
+
+## Context
+1. User's Goal:
+To implement their performance-optimized, heterogeneous multi-GPU llama.cpp configuration in a Dart server application using the llama_cpp_dart library.
+
+2. User's Hardware:
+
+CUDA0: NVIDIA GeForce RTX 3080 (10 GB)
+
+Vulkan0: AMD Radeon RX 7900 XTX (24 GB)
+
+Vulkan1: AMD Radeon RX 7900 XT (20 GB)
+
+3. The Target "Champion Configuration" (llama-server CLI command):
+This is the exact behavior the user wants to replicate.
+
+Bash
+
+./llama-server \
+  --model /path/to/gpt-oss-120b-mxfp4-00001-of-00003.gguf \
+  -ngl 99 \
+  -dev CUDA0,Vulkan0,Vulkan1 \
+  -ts 1,0,0 \
+  -ot "blk.[0-9].*attn_.*=CUDA0" \
+  -ot "blk.[0-9].ffn_.*_exps.=Vulkan0" \
+  -ot "blk.1[0-7].ffn_.*_exps.=Vulkan1" \
+  -ot "blk.1[0-7].*attn_.*=Vulkan1" \
+  -ot "blk.1[8-9].*exps.=Vulkan0" \
+  -ot "blk.2[0-1].*exps.=Vulkan1" \
+  -ot "blk.(2[2-9]|3[0-6]).ffn_(gate|up|down)_exps.=CPU" \
+  --host 0.0.0.0 --port 8080
+4. Target Dart Library:
+
+llama_cpp_dart (GitHub: netdur/llama_cpp_dart)
+
+5. Key Technical Challenge:
+The library's high-level API (Llama, ModelParams) is too abstract and does not expose the low-level controls needed to specify a heterogeneous device list (-dev) or, most importantly, the manual tensor placement rules (-ot). Therefore, the user must use the low-level FFI bindings.
+
+Instructions for your response:
+
+Explain the Limitation: Start by briefly explaining why the high-level ModelParams class is insufficient for this task.
+
+Provide a Step-by-Step Plan: Guide the user through the process using the low-level FFI.
+
+Show Conceptual Code: Provide clear, conceptual Dart code examples for each step.
+
+Reference C API Functions: Explicitly mention the key llama.cpp C functions they will need to call via FFI (e.g., llama_model_default_params, llama_load_model_from_file, etc.).
+
+Address the Core Problem: Provide a clear strategy for how to replicate the effect of the multiple -dev and -ot flags using the C API. This is the most important part of the solution.
+
